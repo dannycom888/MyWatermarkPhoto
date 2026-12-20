@@ -28,6 +28,13 @@ object Geo {
         return 2 * EARTH_RADIUS_M * atan2(sqrt(a), sqrt(1 - a))
     }
 
+    /** A cached (last-known) fix older than this must not drive the address line or EXIF GPS. */
+    const val MAX_CACHED_FIX_AGE_MS = 120_000L
+
+    /** True when a fix timestamp is recent enough to trust as "where I am now". */
+    fun isFreshFix(fixTimeMs: Long, nowMs: Long, maxAgeMs: Long = MAX_CACHED_FIX_AGE_MS): Boolean =
+        fixTimeMs > 0 && nowMs - fixTimeMs in 0..maxAgeMs
+
     /** Nearest saved place within [radiusM], or null. */
     fun nearestPlace(
         places: List<SavedPlace>,

@@ -96,6 +96,9 @@ class MainActivity : ComponentActivity() {
     private var addressEdited = false
     private var remarkValue: String = ""
     private var captureDate: Date = Date()
+
+    /** GPS fix frozen at shutter time, so EXIF/place-saving match the photo, not the save tap. */
+    private var captureFix: Location? = null
     private var capturedBitmap: Bitmap? = null
     private var capturedFile: File? = null
     private var saving = false
@@ -541,7 +544,13 @@ class MainActivity : ComponentActivity() {
             .setTitle(s.editAddress)
             .setView(input)
             .setPositiveButton(s.save) { _, _ ->
-                addressValue = input.text.toString().trim()
+                val newAddress = input.text.toString().trim()
+                if (newAddress.isBlank()) {
+                    // Location never clears (archival record): keep the old text.
+                    Toast.makeText(this, s.addressRequired, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                addressValue = newAddress
                 if (prefs.locationMode == LocationMode.FIXED) {
                     prefs.fixedAddress = addressValue
                 } else {
@@ -667,25 +676,35 @@ class MainActivity : ComponentActivity() {
             hint = s.fixedAddressHint
             isEnabled = mode == LocationMode.FIXED
         }
+        // RadioButtons need real IDs: RadioGroup tracks the checked button by
+        // ID, and with NO_ID on both, exclusivity breaks (both look checked
+        // and tapping does not switch). Assign IDs and drive state via check().
+        val autoId = View.generateViewId()
+        val fixedId = View.generateViewId()
         val radioGroup = android.widget.RadioGroup(this).apply { orientation = LinearLayout.VERTICAL }
         val autoRadio = android.widget.RadioButton(this).apply {
+            id = autoId
             text = s.locationAuto
-            isChecked = mode == LocationMode.AUTO
-            setOnClickListener {
+        }
+        val fixedRadio = android.widget.RadioButton(this).apply {
+            id = fixedId
+            text = s.locationFixed
+        }
+        radioGroup.addView(autoRadio)
+        radioGroup.addView(fixedRadio)
+        radioGroup.setOnCheckedChangeListener { _, checkedId ->
+            if (checkedId == fixedId) {
+                mode = LocationMode.FIXED
+                fixedEdit.isEnabled = true
+                if (fixedEdit.text.isNullOrBlank() && addressValue.isNotBlank()) {
+                    fixedEdit.setText(addressValue)
+                }
+            } else {
                 mode = LocationMode.AUTO
                 fixedEdit.isEnabled = false
             }
         }
-        val fixedRadio = android.widget.RadioButton(this).apply {
-            text = s.locationFixed
-            isChecked = mode == LocationMode.FIXED
-            setOnClickListener {
-                mode = LocationMode.FIXED
-                fixedEdit.isEnabled = true
-            }
-        }
-        radioGroup.addView(autoRadio)
-        radioGroup.addView(fixedRadio)
+        radioGroup.check(if (mode == LocationMode.FIXED) fixedId else autoId)
         container.addView(radioGroup)
         container.addView(TextView(this).apply {
             text = s.fixedAddressLabel
@@ -730,23 +749,46 @@ class MainActivity : ComponentActivity() {
                 }.apply { text = s.use; setTextColor(Color.BLACK) })
                 row.addView(smallButton {
                     prefs.savePlaces(prefs.places().filterNot { it === place || (it.lat == place.lat && it.lon == place.lon && it.address == place.address) })
+                    container.removeView(row)
                 }.apply { text = s.delete; setTextColor(Color.BLACK) })
                 container.addView(row)
             }
         }
+        container.addView(TextView(this).apply {
+            text = s.aboutTitle
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(14), 0, 0)
+        })
+        val versionName = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        }.getOrDefault("")
+        container.addView(TextView(this).apply {
+            text = s.aboutBody("v$versionName")
+            setPadding(0, dp(4), 0, dp(4))
+        })
         val scroll = ScrollView(this).apply { addView(container) }
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(s.settingsTitle)
             .setView(scroll)
-            .setPositiveButton(s.save) { _, _ ->
-                prefs.locationMode = mode
-                prefs.fixedAddress = fixedEdit.text.toString().trim()
-                if (mode == LocationMode.FIXED) addressEdited = false
-                resolveAddress()
-                updateOverlayTexts()
-            }
+            .setPositiveButton(s.save, null)
             .setNegativeButton(s.cancel, null)
             .show()
+        // Validate before closing: FIXED with blank text would silently fall
+        // back to GPS, which breaks the "location never changes" promise.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val fixedText = fixedEdit.text.toString().trim()
+            if (mode == LocationMode.FIXED && fixedText.isBlank()) {
+                Toast.makeText(this, s.addressRequired, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            prefs.locationMode = mode
+            prefs.fixedAddress = fixedText
+            if (mode == LocationMode.FIXED) addressEdited = false
+            resolveAddress()
+            updateOverlayTexts()
+            dialog.dismiss()
+        }
     }
 
     // ---------- Camera ----------
@@ -819,6 +861,7 @@ class MainActivity : ComponentActivity() {
     private fun takePhoto() {
         val capture = imageCapture ?: return
         captureDate = Date()
+        captureFix = currentFix
         val file = File(cacheDir, "capture_${System.currentTimeMillis()}.jpg")
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
         capture.takePicture(
@@ -919,7 +962,7 @@ class MainActivity : ComponentActivity() {
         val date = captureDate
         val address = addressValue
         val remark = remarkValue
-        val fix = currentFix
+        val fix = captureFix
         ioExecutor.execute {
             val ok = try {
                 val burned = WatermarkRenderer.burnInto(

@@ -1,6 +1,7 @@
 package com.dannycom888.mywatermarkphoto
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -128,6 +129,17 @@ class GeoTest {
             Geo.formatCoords(whLat + 0.05, whLon),
             resolveAddressText(LocationMode.AUTO, "", null, whLat + 0.05, whLon, places, "last"),
         )
+    }
+
+    @Test
+    fun freshFixAcceptsRecentRejectsStale() {
+        val now = 1_000_000_000L
+        assertTrue(Geo.isFreshFix(now - 30_000, now))
+        assertTrue(Geo.isFreshFix(now - 120_000, now))
+        assertFalse(Geo.isFreshFix(now - 120_001, now))
+        assertFalse(Geo.isFreshFix(now - 3_600_000, now)) // an hour old: last night's place
+        assertFalse(Geo.isFreshFix(0L, now))
+        assertFalse(Geo.isFreshFix(now + 5_000, now)) // clock skew from the future
     }
 
     @Test

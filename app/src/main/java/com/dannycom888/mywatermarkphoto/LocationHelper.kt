@@ -43,7 +43,12 @@ class LocationHelper(context: Context) {
                 }
             }
         }
-        lastKnown()?.let { onFix?.invoke(it) }
+        // Only a fresh cached fix may seed the address line. A stale one
+        // (e.g. last night at home) would burn the wrong place into the
+        // first photos taken before live GPS locks on.
+        lastKnown()
+            ?.takeIf { Geo.isFreshFix(it.time, System.currentTimeMillis()) }
+            ?.let { onFix?.invoke(it) }
     }
 
     fun stop() {

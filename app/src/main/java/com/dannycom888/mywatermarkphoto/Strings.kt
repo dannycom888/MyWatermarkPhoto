@@ -32,15 +32,6 @@ data class AppStrings(
     val cameraDenied: String,
     val grant: String,
     val captureFailed: String,
-    val autoMode: String,
-    val autoModeDesc: String,
-    val autoOverwrite: String,
-    val autoCopy: String,
-    val autoOff: String,
-    val autoDefaultRemark: String,
-    val grantMedia: String,
-    val mediaPermNeeded: String,
-    val autoSaved: String,
     val settings: String,
     val settingsTitle: String,
     val locationModeLabel: String,
@@ -49,6 +40,9 @@ data class AppStrings(
     val fixedAddressLabel: String,
     val fixedAddressHint: String,
     val fixedStatus: String,
+    val addressRequired: String,
+    val aboutTitle: String,
+    val aboutBody: (String) -> String,
 )
 
 fun stringsFor(lang: Lang): AppStrings = when (lang) {
@@ -84,15 +78,6 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         cameraDenied = "需要相机权限才能拍照",
         grant = "授权",
         captureFailed = "拍照失败，请重试",
-        autoMode = "自动水印",
-        autoModeDesc = "用系统相机拍照后，自动加上水印",
-        autoOverwrite = "覆盖原图",
-        autoCopy = "另存水印版",
-        autoOff = "关",
-        autoDefaultRemark = "自动模式默认备注",
-        grantMedia = "去授权",
-        mediaPermNeeded = "覆盖原图需要「管理媒体」授权",
-        autoSaved = "已自动加水印",
         settings = "设置",
         settingsTitle = "设置",
         locationModeLabel = "地点",
@@ -101,6 +86,11 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         fixedAddressLabel = "固定地点文字",
         fixedAddressHint = "例如仓库地址",
         fixedStatus = "固定地点",
+        addressRequired = "地点不能为空",
+        aboutTitle = "关于",
+        aboutBody = { v ->
+            "我的水印照 $v\n仓库留档水印相机：照片左下角烧上时间、日期、地点和备注。\n完全离线，不联网、不上传。照片保存在 DCIM/My Watermark Photo。"
+        },
     )
     Lang.EN -> AppStrings(
         title = "My Watermark Photo",
@@ -134,15 +124,6 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         cameraDenied = "Camera permission is needed to take photos",
         grant = "Grant",
         captureFailed = "Capture failed, try again",
-        autoMode = "Auto watermark",
-        autoModeDesc = "Watermark photos taken with the system camera",
-        autoOverwrite = "Overwrite original",
-        autoCopy = "Save watermarked copy",
-        autoOff = "Off",
-        autoDefaultRemark = "Auto-mode default remark",
-        grantMedia = "Grant",
-        mediaPermNeeded = "Overwriting needs the manage-media permission",
-        autoSaved = "Watermark added",
         settings = "Settings",
         settingsTitle = "Settings",
         locationModeLabel = "Location",
@@ -151,5 +132,10 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         fixedAddressLabel = "Fixed location text",
         fixedAddressHint = "e.g. warehouse address",
         fixedStatus = "Fixed",
+        addressRequired = "Location text cannot be blank",
+        aboutTitle = "About",
+        aboutBody = { v ->
+            "My Watermark Photo $v\nWatermark camera for warehouse records: time, date, location and remark burned into the bottom-left of each photo.\nFully offline — no network, no uploads. Photos are saved to DCIM/My Watermark Photo."
+        },
     )
 }

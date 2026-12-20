@@ -4,8 +4,6 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class AutoMode { OFF, OVERWRITE, COPY }
-
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("watermark_prefs", Context.MODE_PRIVATE)
 
@@ -24,39 +22,6 @@ class Prefs(context: Context) {
     var fixedAddress: String
         get() = sp.getString(KEY_FIXED_ADDRESS, "") ?: ""
         set(value) = sp.edit().putString(KEY_FIXED_ADDRESS, value).apply()
-
-    var lastRemark: String
-        get() = sp.getString(KEY_LAST_REMARK, "") ?: ""
-        set(value) = sp.edit().putString(KEY_LAST_REMARK, value).apply()
-
-    var autoMode: AutoMode
-        get() = when (sp.getString(KEY_AUTO_MODE, "off")) {
-            "overwrite" -> AutoMode.OVERWRITE
-            "copy" -> AutoMode.COPY
-            else -> AutoMode.OFF
-        }
-        set(value) = sp.edit().putString(
-            KEY_AUTO_MODE,
-            when (value) {
-                AutoMode.OVERWRITE -> "overwrite"
-                AutoMode.COPY -> "copy"
-                AutoMode.OFF -> "off"
-            },
-        ).apply()
-
-    var autoDefaultRemark: String
-        get() = sp.getString(KEY_AUTO_REMARK, "GOFO") ?: "GOFO"
-        set(value) = sp.edit().putString(KEY_AUTO_REMARK, value).apply()
-
-    /** MediaStore ids already processed by auto mode (loop prevention). */
-    var processedIds: Set<Long>
-        get() = (sp.getString(KEY_PROCESSED, "") ?: "")
-            .split(",").mapNotNull { it.toLongOrNull() }.toSet()
-        set(value) = sp.edit().putString(KEY_PROCESSED, value.toList().takeLast(500).joinToString(",")).apply()
-
-    fun markProcessed(id: Long) {
-        processedIds = processedIds + id
-    }
 
     fun tags(): List<String> {
         val raw = sp.getString(KEY_TAGS, null) ?: return DEFAULT_TAGS
@@ -128,11 +93,7 @@ class Prefs(context: Context) {
         private const val KEY_LAST_ADDRESS = "last_address"
         private const val KEY_LOCATION_MODE = "location_mode"
         private const val KEY_FIXED_ADDRESS = "fixed_address"
-        private const val KEY_LAST_REMARK = "last_remark"
         private const val KEY_TAGS = "tags"
         private const val KEY_PLACES = "places"
-        private const val KEY_AUTO_MODE = "auto_mode"
-        private const val KEY_AUTO_REMARK = "auto_remark"
-        private const val KEY_PROCESSED = "processed_ids"
     }
 }
