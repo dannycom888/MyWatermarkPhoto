@@ -112,7 +112,12 @@ object WatermarkLayout {
         sizedLines += dateText to bodySize
         wrapText(addressText, ADDRESS_MAX_WIDTH_FRAC * imageW, bodySize, measurer)
             .forEach { sizedLines += it to bodySize }
-        if (remarkText.isNotBlank()) sizedLines += remarkText.trim() to REMARK_SIZE_FRAC * imageW
+        // The remark wraps like the address (to the right margin) so a long
+        // remark can never run off the right edge and be silently clipped
+        // in the burned-in photo. Short remarks (GOFO/UPS/USPS) stay one line.
+        val remarkSize = REMARK_SIZE_FRAC * imageW
+        wrapText(remarkText, imageW - bodyX - margin, remarkSize, measurer)
+            .forEach { sizedLines += it to remarkSize }
 
         val timeH = measurer.ascent(timeSize) + measurer.descent(timeSize)
         val timeGap = TIME_GAP_FRAC * bodySize

@@ -85,6 +85,43 @@ class LayoutTest {
     }
 
     @Test
+    fun layoutLongRemarkWrapsWithinRightMargin() {
+        val w = 4000f
+        val h = 3000f
+        // Fake measurer: 0.5×size per char → 28 chars fit per remark line.
+        val remark = "GOFO 12月20日出货三箱 已交司机 签收留档 单号IB091261020RS"
+        val result = WatermarkLayout.layout(
+            w, h, "22:58", "2026.12.19 星期六",
+            "155 E. 9th Ave, Suite J Runnemede, NJ 08078", remark, fake,
+        )
+        val margin = WatermarkLayout.MARGIN_FRAC * w
+        val remarkSize = WatermarkLayout.REMARK_SIZE_FRAC * w
+        val remarkLines = result.lines.filter { it.fontSize == remarkSize }
+        // The long remark must wrap (not run off the right edge), stay the
+        // last lines, and keep the block anchored to the bottom margin.
+        assertTrue(remarkLines.size >= 2)
+        assertTrue(remarkLines.all { it.x + fake.width(it.text, remarkSize) <= w - margin + 0.5f })
+        assertEquals(remark, remarkLines.joinToString(" ") { it.text })
+        assertEquals(remarkLines.last().text, result.lines.last().text)
+        assertEquals(h - margin, result.barBottom, 0.5f)
+    }
+
+    @Test
+    fun layoutLongCjkRemarkWrapsByChar() {
+        val w = 4000f
+        val remark = "这是一个很长的中文备注用来验证不会冲出照片右边缘需要自动换行到第二行继续显示"
+        val result = WatermarkLayout.layout(
+            w, 3000f, "22:58", "2026.12.19 星期六", "155 E. 9th Ave", remark, fake,
+        )
+        val margin = WatermarkLayout.MARGIN_FRAC * w
+        val remarkSize = WatermarkLayout.REMARK_SIZE_FRAC * w
+        val remarkLines = result.lines.filter { it.fontSize == remarkSize }
+        assertTrue(remarkLines.size >= 2)
+        assertTrue(remarkLines.all { it.x + fake.width(it.text, remarkSize) <= w - margin + 0.5f })
+        assertEquals(remark, remarkLines.joinToString("") { it.text })
+    }
+
+    @Test
     fun layoutFontSizesScaleWithWidth() {
         val small = WatermarkLayout.layout(1000f, 750f, "22:58", "d", "", "", fake)
         val big = WatermarkLayout.layout(4000f, 3000f, "22:58", "d", "", "", fake)
