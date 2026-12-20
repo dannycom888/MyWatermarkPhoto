@@ -767,6 +767,28 @@ class MainActivity : ComponentActivity() {
             text = s.aboutBody("v$versionName")
             setPadding(0, dp(4), 0, dp(4))
         })
+        container.addView(TextView(this).apply {
+            text = s.wechatLine
+            textSize = 16f
+            setPadding(0, dp(6), 0, dp(6))
+            setOnClickListener {
+                val cm = getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("wechat", "danny441882"))
+                Toast.makeText(this@MainActivity, s.wechatCopied, Toast.LENGTH_SHORT).show()
+            }
+        })
+        container.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.wechat_qr)
+            adjustViewBounds = true
+            layoutParams = LinearLayout.LayoutParams(dp(180), dp(180)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+        })
+        container.addView(TextView(this).apply {
+            text = s.wechatScanHint
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(2), 0, dp(6))
+        })
         val scroll = ScrollView(this).apply { addView(container) }
         val dialog = AlertDialog.Builder(this)
             .setTitle(s.settingsTitle)

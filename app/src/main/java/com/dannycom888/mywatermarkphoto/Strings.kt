@@ -43,6 +43,9 @@ data class AppStrings(
     val addressRequired: String,
     val aboutTitle: String,
     val aboutBody: (String) -> String,
+    val wechatLine: String,
+    val wechatCopied: String,
+    val wechatScanHint: String,
 )
 
 fun stringsFor(lang: Lang): AppStrings = when (lang) {
@@ -91,6 +94,9 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         aboutBody = { v ->
             "我的水印照 $v\n仓库留档水印相机：照片左下角烧上时间、日期、地点和备注。\n完全离线，不联网、不上传。照片保存在 DCIM/My Watermark Photo。"
         },
+        wechatLine = "微信：danny441882（点按复制）",
+        wechatCopied = "微信号已复制",
+        wechatScanHint = "扫二维码，添加我为朋友",
     )
     Lang.EN -> AppStrings(
         title = "My Watermark Photo",
@@ -137,5 +143,8 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         aboutBody = { v ->
             "My Watermark Photo $v\nWatermark camera for warehouse records: time, date, location and remark burned into the bottom-left of each photo.\nFully offline — no network, no uploads. Photos are saved to DCIM/My Watermark Photo."
         },
+        wechatLine = "WeChat: danny441882 (tap to copy)",
+        wechatCopied = "WeChat ID copied",
+        wechatScanHint = "Scan the QR code to add me on WeChat",
     )
 }

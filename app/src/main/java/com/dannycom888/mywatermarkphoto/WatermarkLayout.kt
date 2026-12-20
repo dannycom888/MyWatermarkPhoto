@@ -34,11 +34,17 @@ data class WatermarkLayoutResult(
 
 object WatermarkLayout {
     const val MARGIN_FRAC = 0.028f
-    const val TIME_SIZE_FRAC = 0.066f
-    const val BODY_SIZE_FRAC = 0.0305f
-    const val BAR_WIDTH_FRAC = 0.0042f
+    // Font sizes enlarged ~40% at the user's request (2026-12-20, picked from
+    // rendered previews); address wrap widened so the warehouse address
+    // breaks into two balanced lines instead of orphaning the ZIP.
+    const val TIME_SIZE_FRAC = 0.092f
+    const val BODY_SIZE_FRAC = 0.043f
+    // Remark (last line) set ~50% larger than body at the user's request
+    // (2026-12-20, picked from rendered previews).
+    const val REMARK_SIZE_FRAC = 0.064f
+    const val BAR_WIDTH_FRAC = 0.0058f
     const val BAR_GAP_FRAC = 0.014f
-    const val ADDRESS_MAX_WIDTH_FRAC = 0.58f
+    const val ADDRESS_MAX_WIDTH_FRAC = 0.68f
     const val TIME_GAP_FRAC = 0.55f   // × body font size
     const val BODY_GAP_FRAC = 0.30f   // × body font size
 
@@ -100,21 +106,24 @@ object WatermarkLayout {
         val barWidth = BAR_WIDTH_FRAC * imageW
         val bodyX = margin + barWidth + BAR_GAP_FRAC * imageW
 
-        val bodyLines = mutableListOf<String>()
-        bodyLines += dateText
-        bodyLines += wrapText(addressText, ADDRESS_MAX_WIDTH_FRAC * imageW, bodySize, measurer)
-        if (remarkText.isNotBlank()) bodyLines += remarkText.trim()
+        // Body lines carry their own font size: date/address at bodySize,
+        // the remark (last line) larger.
+        val sizedLines = mutableListOf<Pair<String, Float>>()
+        sizedLines += dateText to bodySize
+        wrapText(addressText, ADDRESS_MAX_WIDTH_FRAC * imageW, bodySize, measurer)
+            .forEach { sizedLines += it to bodySize }
+        if (remarkText.isNotBlank()) sizedLines += remarkText.trim() to REMARK_SIZE_FRAC * imageW
 
         val timeH = measurer.ascent(timeSize) + measurer.descent(timeSize)
-        val bodyH = measurer.ascent(bodySize) + measurer.descent(bodySize)
         val timeGap = TIME_GAP_FRAC * bodySize
         val bodyGap = BODY_GAP_FRAC * bodySize
-        val bodyStep = bodyH + bodyGap
+        val lineHeights = sizedLines.map { measurer.ascent(it.second) + measurer.descent(it.second) }
+        val bodyBlockH = lineHeights.sum() + (sizedLines.size - 1) * bodyGap
 
-        val blockH = timeH + timeGap + bodyLines.size * bodyH + (bodyLines.size - 1) * bodyGap
+        val blockH = timeH + timeGap + bodyBlockH
         val blockTop = imageH - margin - blockH
         val bodyTop = blockTop + timeH + timeGap
-        val barBottom = bodyTop + bodyLines.size * bodyH + (bodyLines.size - 1) * bodyGap
+        val barBottom = bodyTop + bodyBlockH
 
         val lines = mutableListOf<PlacedLine>()
         lines += PlacedLine(
@@ -124,14 +133,16 @@ object WatermarkLayout {
             fontSize = timeSize,
             isTime = true,
         )
-        bodyLines.forEachIndexed { i, text ->
+        var cursorTop = bodyTop
+        sizedLines.forEachIndexed { i, (text, size) ->
             lines += PlacedLine(
                 text = text,
                 x = bodyX,
-                baselineY = bodyTop + measurer.ascent(bodySize) + i * bodyStep,
-                fontSize = bodySize,
+                baselineY = cursorTop + measurer.ascent(size),
+                fontSize = size,
                 isTime = false,
             )
+            cursorTop += lineHeights[i] + bodyGap
         }
 
         return WatermarkLayoutResult(
