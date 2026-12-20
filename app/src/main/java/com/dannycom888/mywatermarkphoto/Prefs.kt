@@ -17,6 +17,14 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_LAST_ADDRESS, "") ?: ""
         set(value) = sp.edit().putString(KEY_LAST_ADDRESS, value).apply()
 
+    var locationMode: LocationMode
+        get() = if (sp.getString(KEY_LOCATION_MODE, "auto") == "fixed") LocationMode.FIXED else LocationMode.AUTO
+        set(value) = sp.edit().putString(KEY_LOCATION_MODE, if (value == LocationMode.FIXED) "fixed" else "auto").apply()
+
+    var fixedAddress: String
+        get() = sp.getString(KEY_FIXED_ADDRESS, "") ?: ""
+        set(value) = sp.edit().putString(KEY_FIXED_ADDRESS, value).apply()
+
     var lastRemark: String
         get() = sp.getString(KEY_LAST_REMARK, "") ?: ""
         set(value) = sp.edit().putString(KEY_LAST_REMARK, value).apply()
@@ -118,6 +126,8 @@ class Prefs(context: Context) {
         val DEFAULT_TAGS = listOf("GOFO", "UPS", "USPS")
         private const val KEY_LANG = "lang"
         private const val KEY_LAST_ADDRESS = "last_address"
+        private const val KEY_LOCATION_MODE = "location_mode"
+        private const val KEY_FIXED_ADDRESS = "fixed_address"
         private const val KEY_LAST_REMARK = "last_remark"
         private const val KEY_TAGS = "tags"
         private const val KEY_PLACES = "places"

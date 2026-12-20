@@ -77,3 +77,28 @@ object Geo {
     fun isCoordsText(text: String, lat: Double, lon: Double): Boolean =
         text.trim() == formatCoords(lat, lon)
 }
+
+enum class LocationMode { AUTO, FIXED }
+
+/**
+ * Decide the address line text. Time/date/location never clear: in FIXED
+ * mode the fixed text always wins; in AUTO mode a user-edited text wins,
+ * then the nearest saved place, then coords, then the last address.
+ */
+fun resolveAddressText(
+    mode: LocationMode,
+    fixedAddress: String,
+    editedText: String?,
+    fixLat: Double?,
+    fixLon: Double?,
+    places: List<SavedPlace>,
+    lastAddress: String,
+): String {
+    if (mode == LocationMode.FIXED && fixedAddress.isNotBlank()) return fixedAddress
+    if (editedText != null) return editedText
+    if (fixLat != null && fixLon != null) {
+        return Geo.nearestPlace(places, fixLat, fixLon)?.address
+            ?: Geo.formatCoords(fixLat, fixLon)
+    }
+    return lastAddress
+}

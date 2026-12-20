@@ -89,4 +89,52 @@ class GeoTest {
     fun isCoordsTextDetectsAutoString() {
         assertTrue(Geo.isCoordsText(Geo.formatCoords(whLat, whLon), whLat, whLon))
     }
+
+    @Test
+    fun resolverFixedModeAlwaysWins() {
+        val places = listOf(SavedPlace(whLat, whLon, "GPS place", 1L))
+        val text = resolveAddressText(
+            LocationMode.FIXED, "155 E. 9th Ave", "edited", whLat, whLon, places, "last",
+        )
+        assertEquals("155 E. 9th Ave", text)
+    }
+
+    @Test
+    fun resolverFixedBlankFallsBackToAuto() {
+        val places = listOf(SavedPlace(whLat, whLon, "GPS place", 1L))
+        val text = resolveAddressText(
+            LocationMode.FIXED, "  ", null, whLat, whLon, places, "last",
+        )
+        assertEquals("GPS place", text)
+    }
+
+    @Test
+    fun resolverEditedTextWinsInAuto() {
+        val places = listOf(SavedPlace(whLat, whLon, "GPS place", 1L))
+        val text = resolveAddressText(
+            LocationMode.AUTO, "", "my edit", whLat, whLon, places, "last",
+        )
+        assertEquals("my edit", text)
+    }
+
+    @Test
+    fun resolverAutoMatchesSavedPlaceThenCoords() {
+        val places = listOf(SavedPlace(whLat, whLon, "GPS place", 1L))
+        assertEquals(
+            "GPS place",
+            resolveAddressText(LocationMode.AUTO, "", null, whLat, whLon, places, "last"),
+        )
+        assertEquals(
+            Geo.formatCoords(whLat + 0.05, whLon),
+            resolveAddressText(LocationMode.AUTO, "", null, whLat + 0.05, whLon, places, "last"),
+        )
+    }
+
+    @Test
+    fun resolverNoFixUsesLastAddress() {
+        assertEquals(
+            "last",
+            resolveAddressText(LocationMode.AUTO, "", null, null, null, emptyList(), "last"),
+        )
+    }
 }

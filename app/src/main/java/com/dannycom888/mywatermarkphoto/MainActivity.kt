@@ -133,7 +133,6 @@ class MainActivity : ComponentActivity() {
         locationHelper.onFix = { loc ->
             currentFix = loc
             runOnUiThread {
-                gpsStatusText.text = s.located
                 resolveAddress()
                 updateOverlayTexts()
             }
@@ -218,7 +217,7 @@ class MainActivity : ComponentActivity() {
         enButton = langButton("EN") { setLang(Lang.EN) }
         topBar.addView(zhButton)
         topBar.addView(enButton)
-        placesButton = smallButton { showPlacesDialog() }
+        placesButton = smallButton { showSettingsDialog() }
         topBar.addView(placesButton)
         cameraContainer.addView(
             topBar,
@@ -446,7 +445,7 @@ class MainActivity : ComponentActivity() {
 
     private fun applyLanguage() {
         titleText.text = s.title
-        placesButton.text = s.places
+        placesButton.text = s.settings
         refreshButton.text = s.refreshLocation
         addTagButton.text = s.addTag
         remarkEdit.hint = s.remarkHint
@@ -456,6 +455,7 @@ class MainActivity : ComponentActivity() {
         saveButton.text = s.save
         updateFlashLabel()
         styleLangButtons()
+        updateLocationChrome()
         updateAddressViews()
     }
 
@@ -479,20 +479,35 @@ class MainActivity : ComponentActivity() {
 
     // ---------- Address / remark state ----------
 
-    private fun resolveAddress() {
-        if (addressEdited) {
-            updateAddressViews()
-            return
-        }
-        val fix = currentFix
-        addressValue = when {
-            fix != null -> {
-                val place = Geo.nearestPlace(prefs.places(), fix.latitude, fix.longitude)
-                place?.address ?: Geo.formatCoords(fix.latitude, fix.longitude)
+    private fun isFixedActive(): Boolean =
+        prefs.locationMode == LocationMode.FIXED && prefs.fixedAddress.isNotBlank()
+
+    private fun updateLocationChrome() {
+        if (isFixedActive()) {
+            gpsStatusText.text = s.fixedStatus
+            refreshButton.visibility = View.GONE
+        } else {
+            refreshButton.visibility = View.VISIBLE
+            gpsStatusText.text = when {
+                currentFix != null -> s.located
+                hasLocationPermission() -> s.locating
+                else -> s.noFix
             }
-            prefs.lastAddress.isNotBlank() -> prefs.lastAddress
-            else -> ""
         }
+    }
+
+    private fun resolveAddress() {
+        val fix = currentFix
+        addressValue = resolveAddressText(
+            mode = prefs.locationMode,
+            fixedAddress = prefs.fixedAddress,
+            editedText = if (addressEdited) addressValue else null,
+            fixLat = fix?.latitude,
+            fixLon = fix?.longitude,
+            places = prefs.places(),
+            lastAddress = prefs.lastAddress,
+        )
+        updateLocationChrome()
         updateAddressViews()
     }
 
@@ -527,8 +542,12 @@ class MainActivity : ComponentActivity() {
             .setView(input)
             .setPositiveButton(s.save) { _, _ ->
                 addressValue = input.text.toString().trim()
-                addressEdited = true
-                prefs.lastAddress = addressValue
+                if (prefs.locationMode == LocationMode.FIXED) {
+                    prefs.fixedAddress = addressValue
+                } else {
+                    addressEdited = true
+                    prefs.lastAddress = addressValue
+                }
                 updateOverlayTexts()
                 if (review) renderReviewPreview()
             }
@@ -632,12 +651,55 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun showPlacesDialog() {
-        val places = prefs.places()
+    private fun showSettingsDialog() {
+        var mode = prefs.locationMode
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(8))
         }
+        container.addView(TextView(this).apply {
+            text = s.locationModeLabel
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        val fixedEdit = EditText(this).apply {
+            setText(prefs.fixedAddress)
+            hint = s.fixedAddressHint
+            isEnabled = mode == LocationMode.FIXED
+        }
+        val radioGroup = android.widget.RadioGroup(this).apply { orientation = LinearLayout.VERTICAL }
+        val autoRadio = android.widget.RadioButton(this).apply {
+            text = s.locationAuto
+            isChecked = mode == LocationMode.AUTO
+            setOnClickListener {
+                mode = LocationMode.AUTO
+                fixedEdit.isEnabled = false
+            }
+        }
+        val fixedRadio = android.widget.RadioButton(this).apply {
+            text = s.locationFixed
+            isChecked = mode == LocationMode.FIXED
+            setOnClickListener {
+                mode = LocationMode.FIXED
+                fixedEdit.isEnabled = true
+            }
+        }
+        radioGroup.addView(autoRadio)
+        radioGroup.addView(fixedRadio)
+        container.addView(radioGroup)
+        container.addView(TextView(this).apply {
+            text = s.fixedAddressLabel
+            setPadding(0, dp(8), 0, 0)
+        })
+        container.addView(fixedEdit)
+
+        container.addView(TextView(this).apply {
+            text = s.placesTitle
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(14), 0, 0)
+        })
+        val places = prefs.places()
         if (places.isEmpty()) {
             container.addView(TextView(this).apply { text = s.placesEmpty })
         } else {
@@ -657,10 +719,14 @@ class MainActivity : ComponentActivity() {
                 }
                 row.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 row.addView(smallButton {
-                    addressValue = place.address
-                    addressEdited = true
-                    prefs.lastAddress = place.address
-                    updateOverlayTexts()
+                    if (mode == LocationMode.FIXED) {
+                        fixedEdit.setText(place.address)
+                    } else {
+                        addressValue = place.address
+                        addressEdited = true
+                        prefs.lastAddress = place.address
+                        updateOverlayTexts()
+                    }
                 }.apply { text = s.use; setTextColor(Color.BLACK) })
                 row.addView(smallButton {
                     prefs.savePlaces(prefs.places().filterNot { it === place || (it.lat == place.lat && it.lon == place.lon && it.address == place.address) })
@@ -670,9 +736,16 @@ class MainActivity : ComponentActivity() {
         }
         val scroll = ScrollView(this).apply { addView(container) }
         AlertDialog.Builder(this)
-            .setTitle(s.placesTitle)
+            .setTitle(s.settingsTitle)
             .setView(scroll)
-            .setPositiveButton(s.close, null)
+            .setPositiveButton(s.save) { _, _ ->
+                prefs.locationMode = mode
+                prefs.fixedAddress = fixedEdit.text.toString().trim()
+                if (mode == LocationMode.FIXED) addressEdited = false
+                resolveAddress()
+                updateOverlayTexts()
+            }
+            .setNegativeButton(s.cancel, null)
             .show()
     }
 
@@ -880,12 +953,14 @@ class MainActivity : ComponentActivity() {
                 retakeButton.isEnabled = true
                 saveProgress.visibility = View.GONE
                 if (ok) {
-                    if (fix != null && address.isNotBlank() && !Geo.isCoordsText(address, fix.latitude, fix.longitude)) {
-                        prefs.savePlaces(
-                            Geo.upsertPlace(prefs.places(), fix.latitude, fix.longitude, address, System.currentTimeMillis()),
-                        )
+                    if (prefs.locationMode == LocationMode.AUTO) {
+                        if (fix != null && address.isNotBlank() && !Geo.isCoordsText(address, fix.latitude, fix.longitude)) {
+                            prefs.savePlaces(
+                                Geo.upsertPlace(prefs.places(), fix.latitude, fix.longitude, address, System.currentTimeMillis()),
+                            )
+                        }
+                        prefs.lastAddress = address
                     }
-                    prefs.lastAddress = address
                     Toast.makeText(this, s.saved, Toast.LENGTH_LONG).show()
                     showCamera()
                 } else {

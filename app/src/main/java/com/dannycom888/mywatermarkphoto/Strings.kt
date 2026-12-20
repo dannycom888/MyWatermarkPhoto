@@ -41,6 +41,14 @@ data class AppStrings(
     val grantMedia: String,
     val mediaPermNeeded: String,
     val autoSaved: String,
+    val settings: String,
+    val settingsTitle: String,
+    val locationModeLabel: String,
+    val locationAuto: String,
+    val locationFixed: String,
+    val fixedAddressLabel: String,
+    val fixedAddressHint: String,
+    val fixedStatus: String,
 )
 
 fun stringsFor(lang: Lang): AppStrings = when (lang) {
@@ -85,6 +93,14 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         grantMedia = "去授权",
         mediaPermNeeded = "覆盖原图需要「管理媒体」授权",
         autoSaved = "已自动加水印",
+        settings = "设置",
+        settingsTitle = "设置",
+        locationModeLabel = "地点",
+        locationAuto = "自动定位（GPS 匹配已保存地点）",
+        locationFixed = "固定地点（始终用下面文字）",
+        fixedAddressLabel = "固定地点文字",
+        fixedAddressHint = "例如仓库地址",
+        fixedStatus = "固定地点",
     )
     Lang.EN -> AppStrings(
         title = "My Watermark Photo",
@@ -127,5 +143,13 @@ fun stringsFor(lang: Lang): AppStrings = when (lang) {
         grantMedia = "Grant",
         mediaPermNeeded = "Overwriting needs the manage-media permission",
         autoSaved = "Watermark added",
+        settings = "Settings",
+        settingsTitle = "Settings",
+        locationModeLabel = "Location",
+        locationAuto = "Auto (GPS matched to saved places)",
+        locationFixed = "Fixed location (always the text below)",
+        fixedAddressLabel = "Fixed location text",
+        fixedAddressHint = "e.g. warehouse address",
+        fixedStatus = "Fixed",
     )
 }
