@@ -149,4 +149,25 @@ class GeoTest {
             resolveAddressText(LocationMode.AUTO, "", null, null, null, emptyList(), "last"),
         )
     }
+
+    @Test
+    fun isCoordsLikeDetectsAnyCoordsString() {
+        assertTrue(Geo.isCoordsLike(Geo.formatCoords(whLat, whLon)))
+        assertTrue(Geo.isCoordsLike("33.8600° S, 151.2100° E"))
+        assertFalse(Geo.isCoordsLike("155 E. 9th Ave, Suite J Runnemede, NJ 08078"))
+        assertFalse(Geo.isCoordsLike(""))
+    }
+
+    @Test
+    fun resolverNoFixIgnoresStaleCoordsLastAddress() {
+        // A coords string left as "last address" is yesterday's position;
+        // before GPS locks it must not pose as the current address.
+        assertEquals(
+            "",
+            resolveAddressText(
+                LocationMode.AUTO, "", null, null, null, emptyList(),
+                Geo.formatCoords(whLat, whLon),
+            ),
+        )
+    }
 }

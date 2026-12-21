@@ -99,6 +99,12 @@ class MainActivity : ComponentActivity() {
 
     /** GPS fix frozen at shutter time, so EXIF/place-saving match the photo, not the save tap. */
     private var captureFix: Location? = null
+    /**
+     * Address text frozen at shutter time, like [captureFix]. Live GPS
+     * updates during review must not silently change the address that gets
+     * burned in; only the user's own review-screen edit may change it.
+     */
+    private var captureAddress: String = ""
     private var capturedBitmap: Bitmap? = null
     private var capturedFile: File? = null
     private var saving = false
@@ -530,8 +536,10 @@ class MainActivity : ComponentActivity() {
         val display = addressValue.ifBlank { s.addressHint }
         addressText.text = display
         addressText.setTextColor(if (addressValue.isBlank()) Color.GRAY else Color.WHITE)
-        reviewAddressText.text = display
-        reviewAddressText.setTextColor(if (addressValue.isBlank()) Color.GRAY else Color.WHITE)
+        // The review screen shows the shutter-frozen address, not the live one.
+        val reviewDisplay = captureAddress.ifBlank { s.addressHint }
+        reviewAddressText.text = reviewDisplay
+        reviewAddressText.setTextColor(if (captureAddress.isBlank()) Color.GRAY else Color.WHITE)
         reviewRemarkText.text = remarkValue.ifBlank { s.remarkHint }
         reviewRemarkText.setTextColor(if (remarkValue.isBlank()) Color.GRAY else Color.WHITE)
     }
@@ -548,7 +556,7 @@ class MainActivity : ComponentActivity() {
 
     private fun editAddressDialog(review: Boolean) {
         val input = EditText(this).apply {
-            setText(addressValue)
+            setText(if (review) captureAddress else addressValue)
             setSelection(text.length)
             hint = s.addressHint
         }
@@ -563,6 +571,7 @@ class MainActivity : ComponentActivity() {
                     return@setPositiveButton
                 }
                 addressValue = newAddress
+                if (review) captureAddress = newAddress
                 if (prefs.locationMode == LocationMode.FIXED) {
                     prefs.fixedAddress = addressValue
                 } else {
@@ -896,6 +905,7 @@ class MainActivity : ComponentActivity() {
         val capture = imageCapture ?: return
         captureDate = Date()
         captureFix = currentFix
+        captureAddress = addressValue
         val file = File(cacheDir, "capture_${System.currentTimeMillis()}.jpg")
         val options = ImageCapture.OutputFileOptions.Builder(file).build()
         capture.takePicture(
@@ -963,6 +973,7 @@ class MainActivity : ComponentActivity() {
         capturedBitmap = null
         capturedFile?.delete()
         capturedFile = null
+        resolveAddress()
         updateOverlayTexts()
     }
 
@@ -973,7 +984,7 @@ class MainActivity : ComponentActivity() {
                 bitmap, 1440,
                 DateTimeFmt.timeText(captureDate),
                 DateTimeFmt.dateText(captureDate, prefs.lang),
-                addressValue, remarkValue,
+                captureAddress, remarkValue,
             )
             runOnUiThread {
                 if (reviewContainer.visibility == View.VISIBLE) {
@@ -994,7 +1005,7 @@ class MainActivity : ComponentActivity() {
         retakeButton.isEnabled = false
         saveProgress.visibility = View.VISIBLE
         val date = captureDate
-        val address = addressValue
+        val address = captureAddress
         val remark = remarkValue
         val fix = captureFix
         ioExecutor.execute {
@@ -1031,12 +1042,17 @@ class MainActivity : ComponentActivity() {
                 saveProgress.visibility = View.GONE
                 if (ok) {
                     if (prefs.locationMode == LocationMode.AUTO) {
-                        if (fix != null && address.isNotBlank() && !Geo.isCoordsText(address, fix.latitude, fix.longitude)) {
-                            prefs.savePlaces(
-                                Geo.upsertPlace(prefs.places(), fix.latitude, fix.longitude, address, System.currentTimeMillis()),
-                            )
+                        // Only a real address text may be remembered: a coords
+                        // string is a position, not an address, and must never
+                        // become a saved place or the "last address" fallback.
+                        if (address.isNotBlank() && !Geo.isCoordsLike(address)) {
+                            if (fix != null) {
+                                prefs.savePlaces(
+                                    Geo.upsertPlace(prefs.places(), fix.latitude, fix.longitude, address, System.currentTimeMillis()),
+                                )
+                            }
+                            prefs.lastAddress = address
                         }
-                        prefs.lastAddress = address
                     }
                     Toast.makeText(this, s.saved, Toast.LENGTH_LONG).show()
                     showCamera()

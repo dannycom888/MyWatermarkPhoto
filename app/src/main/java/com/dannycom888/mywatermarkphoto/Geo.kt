@@ -83,6 +83,11 @@ object Geo {
     /** True when [text] looks like an auto-generated coords string for this fix. */
     fun isCoordsText(text: String, lat: Double, lon: Double): Boolean =
         text.trim() == formatCoords(lat, lon)
+
+    private val COORDS_LIKE = Regex("""^\d{1,3}\.\d{4}° [NS], \d{1,3}\.\d{4}° [EW]$""")
+
+    /** True when [text] is an auto-generated coords string (any fix). */
+    fun isCoordsLike(text: String): Boolean = COORDS_LIKE.matches(text.trim())
 }
 
 enum class LocationMode { AUTO, FIXED }
@@ -107,5 +112,8 @@ fun resolveAddressText(
         return Geo.nearestPlace(places, fixLat, fixLon)?.address
             ?: Geo.formatCoords(fixLat, fixLon)
     }
-    return lastAddress
+    // A coords string saved as "last address" is a stale position, not an
+    // address: showing it before GPS locks would burn yesterday's place
+    // into today's photo. Treat it as no address yet.
+    return if (Geo.isCoordsLike(lastAddress)) "" else lastAddress
 }
