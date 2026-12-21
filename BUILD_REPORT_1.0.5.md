@@ -1,12 +1,12 @@
-# Build Report — 我的水印照 / My Watermark Photo 1.0.5 (candidate, not yet published)
+# Build Report — 我的水印照 / My Watermark Photo 1.0.5
 
 Date: 2026-12-20 (America/New_York)
 
 ## Artifact
 
-- File: `MyWatermarkPhoto-1.0.5.apk` (candidate build, awaiting user approval to publish)
-- Size: 3,982,697 bytes
-- SHA-256: `772cbb7715521cedaae56871d4391b550139dfd3881666e3a4bc5173b34349f4`
+- File: `MyWatermarkPhoto-1.0.5.apk`
+- Size: 3,982,693 bytes
+- SHA-256: `10e79f688867966b98aac1961ba4c2d19c02c8f69d69e4db562f59e75f5074fa`
 - Package: `com.dannycom888.mywatermarkphoto`
 - versionCode 6 / versionName 1.0.5 / minSdk 26 / targetSdk 36 / compileSdk 36
 
@@ -23,6 +23,17 @@ Date: 2026-12-20 (America/New_York)
   bar extends with the wrapped lines and the block stays bottom-anchored.
 - Two new unit tests pin the behavior (spaced remark wraps within the right
   margin and stays last; long CJK remark wraps by character).
+- **Opaque input fields + preview above the panel** (user report 2026-12-20
+  21:06 EST, screenshot): the remark input was translucent white (alpha 60)
+  and the live watermark preview rendered full-screen behind the bottom
+  panel, so watermark text showed through the input and the typed remark
+  was unreadable. Address and remark fields (camera and review screens)
+  now use a solid dark background (`Color.rgb(42,42,42)`, white text,
+  lighter hint); the bottom panel background deepened to alpha 225; the
+  watermark overlay view now takes a bottom margin equal to the panel
+  height (layout-change listener), so the preview watermark sits fully
+  above the panel. Mock preview approved by the user before building
+  (`ui-opaque-preview.jpg`, rendered on his screenshot at phone size).
 
 ## Carried over from 1.0.3/1.0.4 (re-verified in code 2026-12-20)
 
@@ -52,6 +63,7 @@ Date: 2026-12-20 (America/New_York)
 
 ## Not yet verified on device
 
-User to confirm after publishing: long remark wraps fully inside the photo,
-short remark unchanged, warehouse test shot (fixed location, blank remark on
-relaunch, About WeChat copy + QR).
+User to confirm after publishing: typed remark readable in the opaque input,
+watermark preview fully above the panel, long remark wraps fully inside the
+photo, short remark unchanged, warehouse test shot (fixed location, blank
+remark on relaunch, About WeChat copy + QR).

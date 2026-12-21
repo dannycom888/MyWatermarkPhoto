@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
         val bottomPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(14))
-            setBackgroundColor(Color.argb(170, 0, 0, 0))
+            setBackgroundColor(Color.argb(225, 0, 0, 0))
         }
         val addressRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -241,7 +241,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
             textSize = 15f
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = roundedBg(Color.argb(60, 255, 255, 255))
+            background = roundedBg(Color.rgb(42, 42, 42))
             setOnClickListener { editAddressDialog(review = false) }
         }
         addressRow.addView(addressText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -276,11 +276,11 @@ class MainActivity : ComponentActivity() {
 
         remarkEdit = EditText(this).apply {
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
+            setHintTextColor(Color.rgb(176, 176, 176))
             textSize = 16f
             isSingleLine = true
             setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = roundedBg(Color.argb(60, 255, 255, 255))
+            background = roundedBg(Color.rgb(42, 42, 42))
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(c: CharSequence?, a: Int, b: Int, d: Int) {}
                 override fun onTextChanged(c: CharSequence?, a: Int, b: Int, d: Int) {}
@@ -329,6 +329,18 @@ class MainActivity : ComponentActivity() {
             bottomPanel,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM),
         )
+        // Keep the live watermark preview fully above the bottom panel so
+        // the panel never covers it or shows through the input fields.
+        bottomPanel.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            val h = bottom - top
+            if (h > 0 && h != oldBottom - oldTop) {
+                val lp = overlay.layoutParams as FrameLayout.LayoutParams
+                if (lp.bottomMargin != h) {
+                    lp.bottomMargin = h
+                    overlay.layoutParams = lp
+                }
+            }
+        }
 
         // Permission denied panel
         deniedPanel = LinearLayout(this).apply {
@@ -365,13 +377,13 @@ class MainActivity : ComponentActivity() {
         val reviewPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(14))
-            setBackgroundColor(Color.argb(170, 0, 0, 0))
+            setBackgroundColor(Color.argb(225, 0, 0, 0))
         }
         reviewAddressText = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 15f
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = roundedBg(Color.argb(60, 255, 255, 255))
+            background = roundedBg(Color.rgb(42, 42, 42))
             setOnClickListener { editAddressDialog(review = true) }
         }
         reviewPanel.addView(reviewAddressText)
@@ -379,7 +391,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
             textSize = 15f
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = roundedBg(Color.argb(60, 255, 255, 255))
+            background = roundedBg(Color.rgb(42, 42, 42))
             setOnClickListener { editRemarkDialog() }
         }
         reviewPanel.addView(
