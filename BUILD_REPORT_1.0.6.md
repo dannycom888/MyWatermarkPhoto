@@ -1,10 +1,10 @@
-# Build Report — 我的水印照 / My Watermark Photo 1.0.6 (candidate, NOT published)
+# Build Report — 我的水印照 / My Watermark Photo 1.0.6
 
-Date: 2026-12-20 (America/New_York)
+Date: 2026-12-21 (America/New_York)
 
 ## Artifact
 
-- File: `app-release.apk` (to be released as `MyWatermarkPhoto-1.0.6.apk`)
+- File: `MyWatermarkPhoto-1.0.6.apk`
 - Size: 3,982,706 bytes
 - SHA-256: `dad974f6cd606d53116f10d046abe05bef1607e81eab8b8c958cd377741cb25f`
 - Package: `com.dannycom888.mywatermarkphoto`
